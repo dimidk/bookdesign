@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -122,6 +123,8 @@ public class BookingService {
 
     public List<BookingRecord> filterBookingRecords(String labname, LocalDateTime startDate, int time) {
 
+        // 01/12/2026 Correct filtering process
+
         List<BookingRecord> filteredRecords;
         List<BookingRecord> records = queryBookingRecordsByLab(labname);
         LocalDateTime endDate = startDate.plusWeeks(time);
@@ -132,10 +135,16 @@ public class BookingService {
 
             filteredRecords = records.stream()
                     .filter(bookingRecord -> {
+                        log.info("filterBookingRecords: startDate of finding records {}", startDate);
                         LocalDateTime current = bookingRecord.getTimeslot().getStart();
+                        LocalTime currentTime = current.toLocalTime();
+//                        log.info("filterBookingRecords: current record time {}", current);
+
                         long timeBetween = ChronoUnit.DAYS.between(startDate,current);
-                        return timeBetween % 7 == 0 ;
-            }).toList();
+                        return current.isEqual(startDate) || (current.isAfter(startDate) && timeBetween / 7 >= 0 && timeBetween / 7 < time + 1)
+                                && ChronoUnit.HOURS.between(current.toLocalTime(),startDate.toLocalTime() ) == 0
+                                && ChronoUnit.MINUTES.between(current.toLocalTime(),startDate.toLocalTime()) == 0;
+                    }).toList();
         }
         else {
             filteredRecords = records.stream()
