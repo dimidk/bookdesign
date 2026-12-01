@@ -203,7 +203,8 @@ public class BookingRecordController {
         Optional<BookUser> userOptional = bookUserService.findBookUserByUsername(bookingRecord.getBookUser());
         BookUser user = userOptional.get();
         String body = "Dear user " + user.getFullname() + ",\n\n";
-        body = body + "Έγινε μια νέα κράτηση για εργαστήριο/αίθουσα \n";
+        body = body + "Έγινε μια νέα κράτηση για εργαστήριο/αίθουσα " + bookingRecord.getLab() + " από " + bookingRecord.getTimeslot().getStart().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss"));
+        body = body + " μέχρι " + bookingRecord.getTimeslot().getEnd().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) +"\n\n" ;
 
         HashMap<String,String> params = prepareEmailParams(bookingRecord.getBookUser(),bookingRecord,body);
 
@@ -243,6 +244,9 @@ public class BookingRecordController {
 
         //get time of repeated event
         String time = bookingRecordReq.start.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"));
+        log.info("start datetime of booking repeated record is {}", start);
+        log.info("end datetime of booking repeated record is {}", end);
+        log.info("time of repeated record is {}", time);
         long weeks = bookingService.findWeeksToRepeat(start,end,time);
 
         List<BookingRecord> newRecords = new ArrayList<>();
@@ -287,21 +291,25 @@ public class BookingRecordController {
 //        Optional<BookUser> userOptional = bookUserService.findBookUserByUsername(newRecord.getBookUser());
 //        BookUser user = userOptional.get();
         String body = "Dear user " + newRecord.getBookUser() + ",\n\n";
-        body = body + "Κάνατε μια επαναλαμβανόμενη κράτηση για εργαστήριο/αίθουσα για " + weeks + 1 + " εβδομάδες\n";
+
+        int repeatedTime = Integer.parseInt(Long.toString(weeks)) + 1;
+        body = body + "Έγινε μια επαναλαμβανόμενη κράτηση για εργαστήριο/αίθουσα " + newRecord.getLab() + " από " + newRecord.getTimeslot().getStart().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss"));
+        body = body + " μέχρι " + newRecord.getTimeslot().getEnd().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + " για " + repeatedTime + " εβδομάδες\n";
 
         HashMap<String,String> params = prepareEmailParams(newRecord.getBookUser(),newRecord,body);
 
-        ExecutorService emailExecutor = Executors.newSingleThreadExecutor();
-        emailExecutor.submit(new Runnable() {
-            @Override
-            public void run() {
-                sendEmailService.sendNewMail(params.get("To"), params.get("Subject"), "Κάνατε μια επαναλαμβανόμενη κράτηση για εργαστήριο/αίθουσα για " + weeks+1 + " εβδομάδες");
-                sendEmailService.sendNewMail("testdimi_1@mail.ntua.gr", params.get("Subject"), "Έγινε επαναλαμβανόμενη κράτηση για εργαστήριο/αίθουσα για εβδομάδες "+weeks+1);
-            }
-        });
-        emailExecutor.shutdown();
+//        ExecutorService emailExecutor = Executors.newSingleThreadExecutor();
+//        emailExecutor.submit(new Runnable() {
+//            @Override
+//            public void run() {
+//                sendEmailService.sendNewMail(params.get("To"), params.get("Subject"), params.get("Body"));
+//                //this is the administrator of the App
+//                sendEmailService.sendNewMail("testdimi_1@mail.ntua.gr", params.get("Subject"), params.get("Body"));
+//            }
+//        });
+//        emailExecutor.shutdown();
 
-//        threadService.myExecute(params,weeks);
+        threadService.myExecute(params,weeks);
 
         String username = jwt.getClaimAsString("preferred_username");
         createTicketingRequest(username,newRecord,weeks);
@@ -387,23 +395,23 @@ public class BookingRecordController {
 //           sendEmail.emailParams(params);
             //too slow, thinking of using thread for sending mail and possibly using thread for creating ticket
 
-            ExecutorService emailExecutorService = Executors.newSingleThreadExecutor();
-            emailExecutorService.submit(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                            sendEmailService.sendNewMail(params.get("To"), params.get("Subject"),params.get("Body"));
-                            sendEmailService.sendNewMail(username, params.get("Subject"),params.get("Body"));
-                    }
-                    catch (Exception e) {
-                        log.error("error in email thread: ", e);
-                    }
+//            ExecutorService emailExecutorService = Executors.newSingleThreadExecutor();
+//            emailExecutorService.submit(new Runnable() {
+//                @Override
+//                public void run() {
+//                    try {
+//                            sendEmailService.sendNewMail(params.get("To"), params.get("Subject"),params.get("Body"));
+//                            sendEmailService.sendNewMail(username, params.get("Subject"),params.get("Body"));
+//                    }
+//                    catch (Exception e) {
+//                        log.error("error in email thread: ", e);
+//                    }
+//
+//                }
+//            });
+//            emailExecutorService.shutdown();
 
-                }
-            });
-            emailExecutorService.shutdown();
-
-//            threadService.myExecute(params,0);
+            threadService.myExecute(params,0);
 
 //            sendEmailService.sendNewMail(params.get("To"), params.get("Subject"), params.get("Body"));
 //            sendEmailService.sendNewMail("testdimi_1@mail.ntua.gr", params.get("Subject"), params.get("Body"));
@@ -446,15 +454,16 @@ public class BookingRecordController {
             log.info("Not authorized to delete booking record");
         }
         else {
-            List<BookingRecord> deletionRecords = bookingService.filterBookingRecords(deleteReq.labname, deleteReq.start, Integer.parseInt(String.valueOf(weeks)))
-                    .stream().filter(rec -> rec.getTitle().equals(deleteReq.title)).collect(Collectors.toList());
+            List<BookingRecord> deletionRecords = bookingService.filterBookingRecords(deleteReq.labname, bookingRecord.getTimeslot().getStart(), Integer.parseInt(String.valueOf(weeks)));
 
-//            deletionRecords.stream().forEach(deletionRecord -> {log.info("record to be deleted {}", deletionRecord.toString());});
+                    //.stream().filter(rec -> rec.getTitle().equals(deleteReq.title)).collect(Collectors.toList());
 
             if (deletionRecords.isEmpty()) {
                 log.info("There are no records to delete");
                 return Optional.empty();
             }
+            deletionRecords.forEach(deletionRecord -> {log.info("deletionRecord: {}", deletionRecord.toString());});
+
             bookingService.deleteRepeatedBookings(deletionRecords);
             log.info("delete request {}", deleteReq.toString());
 
@@ -476,7 +485,8 @@ public class BookingRecordController {
                 public void run() {
                     try {
                         sendEmailService.sendNewMail(params.get("To"), params.get("Subject"),params.get("Body"));
-                        sendEmailService.sendNewMail(bookingRecord.getBookUser(), params.get("Subject"),params.get("Body"));
+//                        sendEmailService.sendNewMail(bookingRecord.getBookUser(), params.get("Subject"),params.get("Body"));
+                        sendEmailService.sendNewMail("testdimi_1@mail.ntua.gr", params.get("Subject"),params.get("Body"));
                     }
                     catch (Exception e) {
                         log.error("error in email thread: ", e);
@@ -661,20 +671,21 @@ public class BookingRecordController {
         String description = "";
 
         if (weeks == 0)
-            description = "Έγινε νέα κράτηση για το  " + bookingRecord.getLab() + " από  " + bookingRecord.getTimeslot().getStart().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME) +
-                    " μέχρι " + bookingRecord.getTimeslot().getEnd().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            description = "Έγινε νέα κράτηση για το  " + bookingRecord.getLab() + " από  " + bookingRecord.getTimeslot().getStart().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) +
+                    " μέχρι " + bookingRecord.getTimeslot().getEnd().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss"));
         else {
-            weeks++;
-            description = "Έγινε επαναλαμβανόμενη κράτηση για το  " + bookingRecord.getLab() + " από  " + bookingRecord.getTimeslot().getStart().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME) +
-                    " μέχρι " + bookingRecord.getTimeslot().getEnd().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME) + " για " + weeks + " εβδομάδες";
+            weeks+=1;
+            description = "Έγινε επαναλαμβανόμενη κράτηση για το  " + bookingRecord.getLab() + " από  " + bookingRecord.getTimeslot().getStart().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) +
+                    " μέχρι " + bookingRecord.getTimeslot().getEnd().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")) + " για " + weeks + " εβδομάδες";
         }
 
         Ticket ticket = Ticket.builder()
-//                .projectAlias("test")
-                .projectAlias("lbook")
+                .projectAlias("test")
+//                .projectAlias("lbook")
                 .title("Νέα Κράτηση " + bookingRecord.getTitle())
                 .description(description)
-                .onBehalfOfUsername(username.split("@")[0])
+//                .onBehalfOfUsername(username.split("@")[0])
+                .onBehalfOfUsername("testdimi_1")
                 .descriptionIsHtml(false)
                 .build();
         if (bookingRecord.getBookUser().contains("admin"))

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -118,7 +119,8 @@ public class BookingService {
 
         LocalDateTime startDate = LocalDateTime.parse(start+ "T" + time);
         LocalDateTime endDate = LocalDateTime.parse(end+ "T" + time);
-
+        log.info("start date is {}", start);
+        log.info("end date is {}", end);
         long numberOfWeeks = ChronoUnit.WEEKS.between(LocalDate.parse(start), LocalDate.parse(end));
         log.info("number of weeks to reserve the event: {}", numberOfWeeks);
 
@@ -137,10 +139,16 @@ public class BookingService {
 
             filteredRecords = records.stream()
                     .filter(bookingRecord -> {
+                        log.info("filterBookingRecords: startDate of finding records {}", startDate);
                         LocalDateTime current = bookingRecord.getTimeslot().getStart();
+                        LocalTime currentTime = current.toLocalTime();
+//                        log.info("filterBookingRecords: current record time {}", current);
+
                         long timeBetween = ChronoUnit.DAYS.between(startDate,current);
-                        return timeBetween % 7 == 0 ;
-            }).toList();
+                        return current.isEqual(startDate) || (current.isAfter(startDate) && timeBetween / 7 >= 0 && timeBetween / 7 < time + 1)
+                                && ChronoUnit.HOURS.between(current.toLocalTime(),startDate.toLocalTime() ) == 0
+                                && ChronoUnit.MINUTES.between(current.toLocalTime(),startDate.toLocalTime()) == 0;
+                                            }).toList();
         }
         else {
             filteredRecords = records.stream()

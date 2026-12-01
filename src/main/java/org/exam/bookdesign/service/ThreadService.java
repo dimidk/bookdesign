@@ -19,12 +19,19 @@ public class ThreadService extends Thread {
     public void myExecute(HashMap<String,String> params, long weeks) {
 
         ExecutorService executorService = Executors.newSingleThreadExecutor();
+        int repeatedTime;
+
+        if (weeks == 0) {
+            repeatedTime = 0;
+        } else {
+            repeatedTime = Integer.parseInt(Long.toString(weeks)) + 2;
+        }
 
         executorService.submit(new Runnable() {
             @Override
             public void run() {
-                sendEmailService.sendNewMail(params.get("To"), params.get("Subject"), "Κάνατε μια επαναλαμβανόμενη κράτηση για εργαστήριο/αίθουσα για " + weeks + " εβδομάδες");
-                sendEmailService.sendNewMail("testdimi_1@mail.ntua.gr", params.get("Subject"), "Έγινε επαναλαμβανόμενη κράτηση για εργαστήριο/αίθουσα για εβδομάδες "+weeks);
+                sendEmailService.sendNewMail(params.get("To"), params.get("Subject"), params.get("Body"));
+                sendEmailService.sendNewMail("testdimi_1@mail.ntua.gr", params.get("Subject"), params.get("Body"));
             }
         });
 
