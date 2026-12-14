@@ -53,24 +53,27 @@ public class BookingRecordController {
             @JsonProperty("title") String title,
             @JsonProperty("start")
             //@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            @JsonFormat(pattern="yyyy-MM-dd HH:mm", shape = JsonFormat.Shape.STRING) LocalDateTime start,
+            @JsonFormat(pattern = "yyyy-MM-dd HH:mm", shape = JsonFormat.Shape.STRING) LocalDateTime start,
             @JsonProperty("end")
             //@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            @JsonFormat(pattern="yyyy-MM-dd HH:mm", shape = JsonFormat.Shape.STRING) LocalDateTime end,
+            @JsonFormat(pattern = "yyyy-MM-dd HH:mm", shape = JsonFormat.Shape.STRING) LocalDateTime end,
             @JsonProperty("labusername") String labuser
-    ) {}
+    ) {
+    }
+
     record BookingRecordResponse(
             @JsonProperty("bookusername") String bookuser,
             @JsonProperty("labname") String labname,
             @JsonProperty("title") String title,
             @JsonProperty("start")
             //@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime start,
+            @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime start,
             @JsonProperty("end")
             //@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime end,
+            @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime end,
             @JsonProperty("labusername") String labuser
-    ) {}
+    ) {
+    }
 
     record BookingRecordRespId(
             @JsonProperty("id") int id,
@@ -79,12 +82,13 @@ public class BookingRecordController {
             @JsonProperty("title") String title,
             @JsonProperty("start")
             //@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime start,
+            @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime start,
             @JsonProperty("end")
             //@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime end,
+            @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING) LocalDateTime end,
             @JsonProperty("labusername") String labuser
-    ) {}
+    ) {
+    }
 
     record TicketRequest(
             @JsonProperty("Content-Type") String contentType,
@@ -95,7 +99,32 @@ public class BookingRecordController {
             @JsonProperty("onBehalfOfUsername") String fromUser,
             @JsonProperty("descriptionIsHtml") boolean descrHtml
 
-    ) {}
+    ) {
+    }
+
+    @GetMapping(value="/public",produces = {"application/json"})
+    public List<BookingRecordResponse>  getAll() {
+
+        List<BookingRecord> bookingRecords = bookingRecordRepository.findAll();
+
+        List<BookingRecordResponse> bookingRecordResponses = new ArrayList<>();
+
+        for (BookingRecord bookingRecord : bookingRecords) {
+
+            bookingRecordResponses.add(new BookingRecordResponse(
+                    bookingRecord.getBookUser(),
+                    bookingRecord.getLab(),
+                    bookingRecord.getTitle(),
+                    bookingRecord.getTimeslot().getStart(),
+                    bookingRecord.getTimeslot().getEnd(),
+                    bookingRecord.getLabUser().getLastname()
+
+            ));
+        }
+
+        return bookingRecordResponses;
+
+    }
 
    // @PreAuthorize("USER")
     @GetMapping(value = "/all",produces = {"application/json"})

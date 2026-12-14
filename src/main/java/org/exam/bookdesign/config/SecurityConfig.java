@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -30,7 +31,9 @@ public class SecurityConfig {
             http
                     .cors(Customizer.withDefaults())
                     .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(authorize -> authorize.requestMatchers("/").permitAll()
+                .authorizeHttpRequests(authorize -> authorize.requestMatchers(HttpMethod.OPTIONS,"/").permitAll()
+                        .requestMatchers("/api/public/**").permitAll()
+
                 .anyRequest().authenticated())
                     .oauth2ResourceServer(oauth2 ->
                             //oauth2.jwt(Customizer.withDefaults()))
