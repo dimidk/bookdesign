@@ -31,6 +31,9 @@ public class SecurityConfig {
                     .cors(Customizer.withDefaults())
                     .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize.requestMatchers("/").permitAll()
+
+                        //Change 4: 9/12/2026 Add public view of reservations
+                        .requestMatchers("/api/public/**").permitAll()
                 .anyRequest().authenticated())
                     .oauth2ResourceServer(oauth2 ->
                             //oauth2.jwt(Customizer.withDefaults()))

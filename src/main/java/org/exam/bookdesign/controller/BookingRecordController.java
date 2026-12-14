@@ -97,6 +97,33 @@ public class BookingRecordController {
 
     ) {}
 
+// Change 4: 9/12/2026 add public view of reservations
+
+    @GetMapping(value="/public",produces = {"application/json"})
+    public List<BookingRecordResponse>  getAll() {
+
+        List<BookingRecord> bookingRecords = bookingRecordRepository.findAll();
+
+        List<BookingRecordResponse> bookingRecordResponses = new ArrayList<>();
+
+        for (BookingRecord bookingRecord : bookingRecords) {
+
+            bookingRecordResponses.add(new BookingRecordResponse(
+                    bookingRecord.getBookUser(),
+                    bookingRecord.getLab(),
+                    bookingRecord.getTitle(),
+                    bookingRecord.getTimeslot().getStart(),
+                    bookingRecord.getTimeslot().getEnd(),
+                    bookingRecord.getLabUser().getLastname()
+
+            ));
+        }
+
+        return bookingRecordResponses;
+
+    }
+
+
    // @PreAuthorize("USER")
     @GetMapping(value = "/all",produces = {"application/json"})
     public String getAllBookingRecords() {
